@@ -1,41 +1,55 @@
-# CAP 5516 Assignment #2: 3D U-Net for Brain Tumor Segmentation
+# 3D U-Net for brain tumor segmentation
 
-## Overview
-This repository contains the implementation of a 3D U-Net model for brain tumor segmentation on the BraTS dataset, as part of CAP 5516: Medical Image Computing. The model is trained with 5-fold cross-validation, achieving an average WT Dice score of 0.6181. The submission includes the code, report, and instructions to reproduce the results.
+A volumetric U-Net in MONAI, trained with five-fold cross-validation on multimodal brain MRI and evaluated case
+by case.
 
-## Repository Structure
-- `src/`: Source code.
-  - `models.py`: 3D U-Net implementation.
-  - `main.py`: Main script for training and evaluation.
-  - `utils.py`: Utilities for metrics and visualization.
-  - `data.py`: Data loading and preprocessing.
-  - `train_and_evaluate.py`: Training and evaluation logic.
-- `config/hyperparams.json`: Configuration file.
-- `run_braTS.slurm`: SLURM script for cluster execution.
-- `output/`: Output directory (logs, visualizations, plots, results table) - Just name it wahtever in the hyperparams.json and it will be created automatically.
-- `report.pdf`: Detailed report with methodology, results, and discussion.
-- `README.md`: This file.
-- `requirements.txt`: Dependency Requirements.
-- `Task01_BrainTumour.zip`: BraTS Dataset.
-- `Task01_BrainTumour/`: Unzipped BraTS Dataset. [Make sure to change the data_path in hyperparams.json to match the dataset directory name]
-  - `imagesTr`: Image data for training.
-  - `labelsTr`: Ground truth labels for training.
-  - `dataset.jsom`: Metadata file.
+[Report](report-BraTS2020.pdf) · [Project page](https://anirudhnbharadwaj.vercel.app/projects/unet3d-brats)
 
-`Note`: Dataset has to be downloaded from https://drive.google.com/drive/folders/1HqEgzS8BV2c7xYNrZdEAnrHk7osJJ--2 
+<p align="center">
+  <img src="output/prediction_fold0.png" alt="Predicted tumor segmentation beside the ground truth, fold 0" width="820" />
+</p>
 
-## Requirements
-- Python 3.8+
-- PyTorch (with CUDA support)
-- MONAI (`pip install monai`)
-- NumPy, scikit-learn, matplotlib, seaborn, pandas, nibabel, tqdm
+## Results
 
-Install dependencies:
+The average best whole tumor Dice across the five folds is **0.6181**. Per-case means over 64 validation cases:
+
+| Region | Dice |
+|---|---:|
+| Whole tumor | **0.634** |
+| Enhancing tumor | 0.452 |
+| Tumor core | 0.447 |
+
+Whole tumor HD95 is **8.85**, and individual cases reach a Dice of 0.84. Per-case scores are in
+[`output/results_table.csv`](output/results_table.csv), and they show the spread that a single average hides.
+
+| Dice across folds | HD95 across folds |
+|---|---|
+| ![Dice for each region across folds](output/dice_UNet3D.png) | ![HD95 for each region across folds](output/hd95_UNet3D.png) |
+
+## Method
+
+- **Input:** FLAIR, T1w, T1gd and T2w volumes, with rotations, flips and additive noise as augmentation.
+- **Model:** a 3D U-Net implemented in MONAI, with a cyclic learning rate schedule.
+- **Evaluation:** Dice and HD95 for enhancing tumor, tumor core and whole tumor, per case and per fold.
+
+## Running it
+
 ```bash
-pip install torch torchvision monai numpy scikit-learn matplotlib seaborn pandas nibabel tqdm tensorboard
+pip install -r requirements.txt
+python src/main.py --config config/hyperparams.json
 ```
-## Directions
-Root directory contains the code and dataset. 
-Update the `run_braTS.slurm` script before submitting the job. 
-`main.py` is used to train and evaluate the model.
-Make sure to change the `data_path` and `output_path` in the `config/hyperparams.json` file to match your local directory structure.
+
+Download `Task01_BrainTumour` from the
+[dataset folder](https://drive.google.com/drive/folders/1HqEgzS8BV2c7xYNrZdEAnrHk7osJJ--2), then set `data_path`
+and `output_path` in `config/hyperparams.json`. On a SLURM cluster, submit `run_braTS.slurm`.
+`src/run_optuna.py` runs the hyperparameter search.
+
+| Path | Contents |
+|---|---|
+| `src/models.py` | The 3D U-Net |
+| `src/data.py` | Loading, preprocessing and augmentation |
+| `src/main.py` | Training, cross-validation and evaluation |
+| `src/utils.py` | Metrics and visualization |
+| `output/` | Plots, predictions, per-case results and TensorBoard logs |
+
+Course project for CAP 5516 Medical Image Computing, University of Central Florida, 2025.
